@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi Personnel des Interventions - V8.11</title>
+    <title>Suivi Personnel des Interventions - V8.12</title>
 
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1e293b">
@@ -430,6 +430,30 @@
             font-size: calc(var(--font-scale) * 0.85);
             margin-bottom: 0;
         }
+        .amounts-readonly-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .amounts-readonly-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: calc(var(--font-scale) * 0.84);
+        }
+        .amounts-readonly-row span:first-child {
+            color: var(--text-muted);
+        }
+        .amounts-readonly-row strong {
+            color: var(--text-color);
+            white-space: nowrap;
+        }
 
 
         /* Modale / écran d'initialisation des montants au premier chargement */
@@ -736,51 +760,13 @@
                 <div class="collapsible-header" onclick="toggleSettingsCard('card-amounts')">
                     <div>
                         <div class="kpi-label" style="margin-bottom: 2px;">Montants &amp; Forfaits</div>
-                        <div style="font-size: calc(var(--font-scale) * 0.8); color: var(--text-muted);">Bar&egrave;mes variabilis&eacute;s export&eacute;s dans le JSON</div>
+                        <div style="font-size: calc(var(--font-scale) * 0.8); color: var(--text-muted);">Bar&egrave;mes actifs export&eacute;s dans le JSON</div>
                     </div>
                     <span class="collapsible-chevron">&#9660;</span>
                 </div>
                 <div class="collapsible-body">
-                    <div class="form-row">
-                        <div class="form-group"><label>Prime EMO (EUR)</label><input type="number" step="0.01" id="cfg-emo" onchange="saveSettingsFromUI()"></div>
-                        <div class="form-group"><label>Astreinte Semaine (EUR)</label><input type="number" step="0.01" id="cfg-astreinte" onchange="saveSettingsFromUI()"></div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group"><label>MAD Semaine (EUR)</label><input type="number" step="0.01" id="cfg-mad-sem" onchange="saveSettingsFromUI()"></div>
-                        <div class="form-group"><label>MAD WE / F&eacute;ri&eacute; (EUR)</label><input type="number" step="0.01" id="cfg-mad-we" onchange="saveSettingsFromUI()"></div>
-                    </div>
-                    <div class="form-group">
-                        <label>Majoration Nuit (EUR)</label>
-                        <input type="number" step="0.01" id="cfg-nuit" onchange="saveSettingsFromUI()">
-                    </div>
-
-                    <div class="onboarding-section-title">Forfaits Semaine (Lun - Ven)</div>
-                    <div class="form-row">
-                        <div class="form-group"><label>Court &lt; 4h (EUR)</label><input type="number" step="0.01" id="cfg-sem-court" onchange="saveSettingsFromUI()"></div>
-                        <div class="form-group"><label>Long &ge; 4h (EUR)</label><input type="number" step="0.01" id="cfg-sem-long" onchange="saveSettingsFromUI()"></div>
-                    </div>
-
-                    <div class="onboarding-section-title">Forfaits Samedi (Primes &amp; R&eacute;cup.)</div>
-                    <div class="form-row">
-                        <div class="form-group"><label>Samedi Court &lt; 4h (EUR)</label><input type="number" step="0.01" id="cfg-sam-court" onchange="saveSettingsFromUI()"></div>
-                        <div class="form-group"><label>Samedi Long &ge; 4h (EUR)</label><input type="number" step="0.01" id="cfg-sam-long" onchange="saveSettingsFromUI()"></div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group"><label>R&eacute;cup. Samedi Court (j)</label><input type="number" step="0.25" id="cfg-sam-recup-court" onchange="saveSettingsFromUI()"></div>
-                        <div class="form-group"><label>R&eacute;cup. Samedi Long (j)</label><input type="number" step="0.25" id="cfg-sam-recup-long" onchange="saveSettingsFromUI()"></div>
-                    </div>
-
-                    <div class="onboarding-section-title">Forfaits Dimanche / F&eacute;ri&eacute; (Primes &amp; R&eacute;cup.)</div>
-                    <div class="form-row">
-                        <div class="form-group"><label>Dim./F&eacute;ri&eacute; Court &lt; 4h (EUR)</label><input type="number" step="0.01" id="cfg-dim-court" onchange="saveSettingsFromUI()"></div>
-                        <div class="form-group"><label>Dim./F&eacute;ri&eacute; Long &ge; 4h (EUR)</label><input type="number" step="0.01" id="cfg-dim-long" onchange="saveSettingsFromUI()"></div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group"><label>R&eacute;cup. Dim. Court (j)</label><input type="number" step="0.25" id="cfg-dim-recup-court" onchange="saveSettingsFromUI()"></div>
-                        <div class="form-group"><label>R&eacute;cup. Dim. Long (j)</label><input type="number" step="0.25" id="cfg-dim-recup-long" onchange="saveSettingsFromUI()"></div>
-                    </div>
-
-                    <button type="button" class="btn btn-secondary btn-compact" style="margin-top: 6px; width: 100%;" onclick="openOnboardingModal(true)">Assistant de saisie des montants</button>
+                    <div id="cfg-amounts-readonly"></div>
+                    <button type="button" class="btn btn-secondary btn-compact" style="width: 100%;" onclick="openOnboardingModal(true)">Modifier via l'assistant</button>
                 </div>
             </div>
 
@@ -904,7 +890,7 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'app_suivi_interventions_v8.11';
+        const STORAGE_KEY = 'app_suivi_interventions_v8.12';
 
         function defaultState() {
             return {
@@ -1690,8 +1676,33 @@
         }
 
         function toggleSettingsCard(cardId) {
-            const card = document.getElementById(cardId);
-            if (card) card.classList.toggle('open');
+            const target = document.getElementById(cardId);
+            if (!target) return;
+            const willOpen = !target.classList.contains('open');
+            document.querySelectorAll('#screen-settings .collapsible-card').forEach(card => {
+                card.classList.remove('open');
+            });
+            if (willOpen) {
+                target.classList.add('open');
+            }
+        }
+
+        function renderAmountsReadonlyInSettings() {
+            const el = document.getElementById('cfg-amounts-readonly');
+            if (!el) return;
+            const s = appState.settings;
+            const f = s.forfaits;
+            el.innerHTML = `
+                <div class="amounts-readonly-list">
+                    <div class="amounts-readonly-row"><span>Prime EMO</span><strong>${fmtEur(s.emoPrime)}</strong></div>
+                    <div class="amounts-readonly-row"><span>Astreinte semaine</span><strong>${fmtEur(s.astreinteSemainePrime)}</strong></div>
+                    <div class="amounts-readonly-row"><span>MAD semaine / WE-F&eacute;ri&eacute;</span><strong>${fmtEur(s.madSemaine)} / ${fmtEur(s.madWeekEnd)}</strong></div>
+                    <div class="amounts-readonly-row"><span>Majoration nuit (21h-07h)</span><strong>+${fmtEur(s.majorNuit)}</strong></div>
+                    <div class="amounts-readonly-row"><span>Semaine (&lt;4h / &ge;4h)</span><strong>${fmtEur(f.semaine.court)} / ${fmtEur(f.semaine.long)}</strong></div>
+                    <div class="amounts-readonly-row"><span>Samedi (&lt;4h / &ge;4h)</span><strong>${fmtEur(f.samedi.court)} (${f.samedi.recupCourt} j) / ${fmtEur(f.samedi.long)} (${f.samedi.recupLong} j)</strong></div>
+                    <div class="amounts-readonly-row"><span>Dim./F&eacute;ri&eacute; (&lt;4h / &ge;4h)</span><strong>${fmtEur(f.dimanche.court)} (${f.dimanche.recupCourt} j) / ${fmtEur(f.dimanche.long)} (${f.dimanche.recupLong} j)</strong></div>
+                </div>
+            `;
         }
 
         function renderRulesSummaryInSettings() {
@@ -1715,28 +1726,8 @@
         }
 
         function loadSettingsToUI() {
-            const s = appState.settings;
-            const f = s.forfaits;
-            document.getElementById('cfg-emo').value = s.emoPrime;
-            document.getElementById('cfg-astreinte').value = s.astreinteSemainePrime;
-            document.getElementById('cfg-mad-sem').value = s.madSemaine;
-            document.getElementById('cfg-mad-we').value = s.madWeekEnd;
-            document.getElementById('cfg-nuit').value = s.majorNuit;
-
-            document.getElementById('cfg-sem-court').value = f.semaine.court;
-            document.getElementById('cfg-sem-long').value = f.semaine.long;
-
-            document.getElementById('cfg-sam-court').value = f.samedi.court;
-            document.getElementById('cfg-sam-long').value = f.samedi.long;
-            document.getElementById('cfg-sam-recup-court').value = f.samedi.recupCourt;
-            document.getElementById('cfg-sam-recup-long').value = f.samedi.recupLong;
-
-            document.getElementById('cfg-dim-court').value = f.dimanche.court;
-            document.getElementById('cfg-dim-long').value = f.dimanche.long;
-            document.getElementById('cfg-dim-recup-court').value = f.dimanche.recupCourt;
-            document.getElementById('cfg-dim-recup-long').value = f.dimanche.recupLong;
-
             document.getElementById('font-size-selector').value = appState.fontSize || 'font-normal';
+            renderAmountsReadonlyInSettings();
             renderRulesSummaryInSettings();
         }
 
@@ -1860,7 +1851,7 @@
                 ...appState,
                 montants: getExportableAmountsPayload()
             };
-            downloadFile('backup_interventions_v8.11.json', 'application/json', JSON.stringify(payload, null, 2));
+            downloadFile('backup_interventions_v8.12.json', 'application/json', JSON.stringify(payload, null, 2));
             showToast("Export JSON genere");
         }
 
@@ -1871,7 +1862,7 @@
                 const lib = String(i.libelle || '').replace(/;/g, ',').replace(/[\r\n]+/g, ' ');
                 csv += `${i.id};${i.type};${lib};${i.dateDebut};${i.dateFin || ''};${i.prime};${i.recup};${getPayMonth(i)};${cat}\n`;
             });
-            downloadFile('export_interventions_v8.11.csv', 'text/csv;charset=utf-8', '\ufeff' + csv);
+            downloadFile('export_interventions_v8.12.csv', 'text/csv;charset=utf-8', '\ufeff' + csv);
             showToast("Export CSV genere");
         }
 
