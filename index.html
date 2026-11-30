@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi Personnel des Interventions - V8.4</title>
+    <title>Suivi Personnel des Interventions - V8.9</title>
 
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1e293b">
@@ -262,10 +262,18 @@
             text-align: center;
             margin-bottom: 10px;
             box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+            transition: all 0.15s ease;
         }
 
         .btn-secondary { background: #e2e8f0; color: var(--text-color); box-shadow: none; }
         .btn-danger { background: #dc2626; color: white; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25); }
+
+        .btn-action-active {
+            background: #d1fae5;
+            color: #047857;
+            border: 1px solid #6ee7b7;
+            box-shadow: none;
+        }
 
         .inter-card {
             background: var(--card-bg);
@@ -296,11 +304,14 @@
             font-size: calc(var(--font-scale) * 0.7);
             font-weight: 700;
             text-transform: uppercase;
+            margin-top: 4px;
         }
 
+        .badge-declare { background: #fee2e2; color: #b91c1c; }
         .badge-pending { background: #fef3c7; color: #b45309; }
+        .badge-paie { background: #dbeafe; color: #1d4ed8; }
         .badge-ok { background: #d1fae5; color: #047857; }
-        .badge-alert { background: #fee2e2; color: #b91c1c; }
+        .badge-alert { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
         .badge-neutral { background: #e2e8f0; color: #475569; }
 
         .inter-details {
@@ -353,6 +364,99 @@
         .cat-line:last-child { border-bottom: none; }
         .cat-line span:last-child { font-weight: 700; white-space: nowrap; color: var(--primary); }
         .cat-total { border-left: 5px solid var(--primary); }
+
+        /* Règles récapitulatives dans Config */
+        .rules-summary-box {
+            margin-top: 14px;
+            padding: 14px 16px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+        .rules-summary-box h4 {
+            font-size: calc(var(--font-scale) * 0.82);
+            color: var(--text-color);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .rules-summary-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .rules-summary-list li {
+            font-size: calc(var(--font-scale) * 0.82);
+            color: var(--text-muted);
+            padding: 5px 0;
+            border-bottom: 1px dashed #e2e8f0;
+            line-height: 1.4;
+        }
+        .rules-summary-list li:last-child { border-bottom: none; }
+        .rules-summary-list strong { color: var(--text-color); }
+
+        /* Sous-menu repliable Import/Export */
+        .collapsible-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        .collapsible-chevron {
+            font-size: calc(var(--font-scale) * 0.9);
+            color: var(--text-muted);
+            transition: transform 0.2s ease;
+        }
+        .collapsible-card.open .collapsible-chevron {
+            transform: rotate(180deg);
+        }
+        .collapsible-body {
+            display: none;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #f1f5f9;
+        }
+        .collapsible-card.open .collapsible-body {
+            display: block;
+        }
+        .compact-actions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .btn-compact {
+            padding: 12px 10px;
+            font-size: calc(var(--font-scale) * 0.85);
+            margin-bottom: 0;
+        }
+
+        /* Toast de retour visuel */
+        .toast {
+            position: fixed;
+            bottom: 88px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #1e293b;
+            color: #ffffff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: calc(var(--font-scale) * 0.85);
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 2000;
+            white-space: nowrap;
+            max-width: 92vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
     </style>
 </head>
 <body class="font-normal">
@@ -368,10 +472,10 @@
             <div class="kpi-grid">
                 <div class="kpi-card warning" onclick="filterPendingPrimes()">
                     <div class="kpi-label">Primes en attente</div>
-                    <div class="kpi-value" id="kpi-primes-attente">0 €</div>
+                    <div class="kpi-value" id="kpi-primes-attente">0 EUR</div>
                 </div>
                 <div class="kpi-card success" onclick="showScreen('list')">
-                    <div class="kpi-label">Récup. En Cours</div>
+                    <div class="kpi-label">R&eacute;cup. En Cours</div>
                     <div class="kpi-value" id="kpi-solde-recup">0 j</div>
                 </div>
             </div>
@@ -388,37 +492,37 @@
                 </div>
                 <div class="nav-btn-large" onclick="showScreen('list')">
                     <div class="nav-btn-content">
-                        <div class="nav-btn-icon">📋</div>
+                        <div class="nav-btn-icon">&#128203;</div>
                         <div class="nav-btn-text">
                             <h2>Mes interventions</h2>
-                            <p>Suivi, validation & paie estimée</p>
+                            <p>Suivi, validation &amp; paie estim&eacute;e</p>
                         </div>
                     </div>
                 </div>
                 <div class="nav-btn-large" onclick="showScreen('recap')">
                     <div class="nav-btn-content">
-                        <div class="nav-btn-icon">🧾</div>
+                        <div class="nav-btn-icon">&#128176;</div>
                         <div class="nav-btn-text">
                             <h2>Rapprochement paie</h2>
-                            <p>Totaux par catégorie de la fiche de paie</p>
+                            <p>Totaux par cat&eacute;gorie de la fiche de paie</p>
                         </div>
                     </div>
                 </div>
                 <div class="nav-btn-large" onclick="showScreen('charts')">
                     <div class="nav-btn-content">
-                        <div class="nav-btn-icon">📊</div>
+                        <div class="nav-btn-icon">&#128202;</div>
                         <div class="nav-btn-text">
                             <h2>Graphiques</h2>
-                            <p>Évolution des primes et récupérations</p>
+                            <p>&Eacute;volution des primes et r&eacute;cup&eacute;rations</p>
                         </div>
                     </div>
                 </div>
                 <div class="nav-btn-large" onclick="showScreen('settings')">
                     <div class="nav-btn-content">
-                        <div class="nav-btn-icon">⚙️</div>
+                        <div class="nav-btn-icon">&#9881;</div>
                         <div class="nav-btn-text">
-                            <h2>Paramètres & Règles</h2>
-                            <p>Affichage, forfaits, CSV Pléiades</p>
+                            <h2>Param&egrave;tres &amp; R&egrave;gles</h2>
+                            <p>Affichage, forfaits, CSV Pl&eacute;iades</p>
                         </div>
                     </div>
                 </div>
@@ -434,20 +538,20 @@
                     <label for="type-inter">Type d'intervention</label>
                     <select id="type-inter" onchange="onTypeChange()" required>
                         <option value="EMO">EMO (07h00 - 08h00)</option>
-                        <option value="ASTREINTE_SEMAINE">Astreinte semaine complète</option>
-                        <option value="SITE_REMOTE" selected>Intervention Site / À distance</option>
-                        <option value="MAD_JOUR">Mise à disposition / Astreinte Jour</option>
+                        <option value="ASTREINTE_SEMAINE">Astreinte semaine compl&egrave;te</option>
+                        <option value="SITE_REMOTE" selected>Intervention Site / &Agrave; distance</option>
+                        <option value="MAD_JOUR">Mise &agrave; disposition / Astreinte Jour</option>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="libelle">Libellé / Description</label>
+                    <label for="libelle">Libell&eacute; / Description</label>
                     <input type="text" id="libelle" placeholder="Ex: Incident prod Ekara" required>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="date-debut">Date début</label>
+                        <label for="date-debut">Date d&eacute;but</label>
                         <input type="date" id="date-debut" onchange="onDateOrTimeChange()" required>
                     </div>
                     <div class="form-group" id="grp-date-fin">
@@ -458,7 +562,7 @@
 
                 <div class="form-row" id="grp-heures">
                     <div class="form-group">
-                        <label for="heure-debut">Heure début</label>
+                        <label for="heure-debut">Heure d&eacute;but</label>
                         <input type="time" id="heure-debut" onchange="onDateOrTimeChange()">
                     </div>
                     <div class="form-group">
@@ -473,22 +577,22 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="mois-paie-reel">Mois de paie réel (optionnel, prioritaire sur l'estimation)</label>
+                    <label for="mois-paie-reel">Mois de paie r&eacute;el (optionnel, prioritaire sur l'estimation)</label>
                     <input type="month" id="mois-paie-reel">
                 </div>
 
                 <div class="recap-box">
                     <div class="highlight-amounts">
                         <div>
-                            <div class="kpi-label">Prime Estimée</div>
-                            <div class="val-prime" id="calc-prime">0 €</div>
+                            <div class="kpi-label">Prime Estim&eacute;e</div>
+                            <div class="val-prime" id="calc-prime">0 EUR</div>
                         </div>
                         <div>
-                            <div class="kpi-label">Récupération</div>
+                            <div class="kpi-label">R&eacute;cup&eacute;ration</div>
                             <div class="val-recup" id="calc-recup">0 j</div>
                         </div>
                     </div>
-                    <div class="rules-list" id="calc-rules">Ajustez les paramètres pour calculer.</div>
+                    <div class="rules-list" id="calc-rules">Ajustez les param&egrave;tres pour calculer.</div>
                 </div>
 
                 <button type="submit" class="btn">Enregistrer l'intervention</button>
@@ -501,16 +605,16 @@
             <div class="form-row" style="margin-bottom: 12px;">
                 <input type="text" id="search-filter" placeholder="Rechercher (ex: EMO, 10/2026...)" oninput="renderList()">
                 <select id="status-filter" onchange="renderList()">
-                    <option value="NON_PAYEE" selected>1. Actives (Non payées/clôturées)</option>
-                    <option value="A_DECLARER">2. A déclarer dans Pléiade</option>
-                    <option value="EN_ATTENTE_MANAGER">3. En attente de validation Manager</option>
-                    <option value="A_VERIFIER_PAIE">4. A vérifier dans la Paie</option>
-                    <option value="PAYEE">5. Payée / Clôturée</option>
+                    <option value="NON_PAYEE" selected>1. Actives (Non pay&eacute;es)</option>
+                    <option value="A_DECLARER">2. &Agrave; d&eacute;clarer</option>
+                    <option value="EN_ATTENTE_MANAGER">3. Attente validation</option>
+                    <option value="A_VERIFIER_PAIE">4. Attente paie</option>
+                    <option value="PAYEE">5. Pay&eacute;</option>
                     <option value="TOUS">6. Toutes les interventions</option>
                 </select>
             </div>
 
-            <div class="counter-badge" id="counter-badge">0 intervention affichée</div>
+            <div class="counter-badge" id="counter-badge">0 intervention affich&eacute;e</div>
             <div id="interventions-container"></div>
         </div>
 
@@ -527,18 +631,18 @@
         <!-- GRAPHIQUES -->
         <div id="screen-charts" class="screen">
             <div class="form-group" style="margin-bottom: 16px;">
-                <label for="chart-year-filter">Période du graphique (basée sur le mois de paie)</label>
+                <label for="chart-year-filter">P&eacute;riode du graphique (bas&eacute;e sur le mois de paie)</label>
                 <select id="chart-year-filter" onchange="renderCharts()">
                     <option value="LAST_12" selected>12 derniers mois glissants</option>
                 </select>
             </div>
 
             <div class="chart-box">
-                <div class="kpi-label" style="margin-bottom: 10px;">Évolution Mensuelle des Primes (€) (Cliquez sur une barre)</div>
+                <div class="kpi-label" style="margin-bottom: 10px;">&Eacute;volution Mensuelle des Primes (EUR) (Cliquez sur une barre)</div>
                 <div class="chart-container" id="chart-primes-container"></div>
             </div>
             <div class="chart-box">
-                <div class="kpi-label" style="margin-bottom: 10px;">Récupérations Acquises par Mois (Jours)</div>
+                <div class="kpi-label" style="margin-bottom: 10px;">R&eacute;cup&eacute;rations Acquises par Mois (Jours)</div>
                 <div class="chart-container" id="chart-recup-container"></div>
             </div>
         </div>
@@ -546,8 +650,8 @@
         <!-- PARAMÈTRES -->
         <div id="screen-settings" class="screen">
             <div class="chart-box">
-                <div class="kpi-label" style="margin-bottom: 12px;">Préférence d'Affichage (Taille de police)</div>
-                <div class="form-group">
+                <div class="kpi-label" style="margin-bottom: 12px;">Pr&eacute;f&eacute;rence d'Affichage (Taille de police)</div>
+                <div class="form-group" style="margin-bottom: 0;">
                     <select id="font-size-selector" onchange="changeFontSize(this.value)">
                         <option value="font-small">Compacte</option>
                         <option value="font-normal" selected>Normale</option>
@@ -557,68 +661,80 @@
             </div>
 
             <div class="chart-box">
-                <div class="kpi-label" style="margin-bottom: 12px;">Moteur de Règles & Forfaits</div>
+                <div class="kpi-label" style="margin-bottom: 12px;">Moteur de R&egrave;gles &amp; Forfaits</div>
                 <div class="form-row">
-                    <div class="form-group"><label>Prime EMO (€)</label><input type="number" id="cfg-emo" onchange="saveSettingsFromUI()"></div>
-                    <div class="form-group"><label>Astreinte Semaine (€)</label><input type="number" id="cfg-astreinte" onchange="saveSettingsFromUI()"></div>
+                    <div class="form-group"><label>Prime EMO (EUR)</label><input type="number" id="cfg-emo" onchange="saveSettingsFromUI()"></div>
+                    <div class="form-group"><label>Astreinte Semaine (EUR)</label><input type="number" id="cfg-astreinte" onchange="saveSettingsFromUI()"></div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group"><label>MAD Semaine (€)</label><input type="number" id="cfg-mad-sem" onchange="saveSettingsFromUI()"></div>
-                    <div class="form-group"><label>MAD WE / Férié (€)</label><input type="number" id="cfg-mad-we" onchange="saveSettingsFromUI()"></div>
+                    <div class="form-group"><label>MAD Semaine (EUR)</label><input type="number" id="cfg-mad-sem" onchange="saveSettingsFromUI()"></div>
+                    <div class="form-group"><label>MAD WE / F&eacute;ri&eacute; (EUR)</label><input type="number" id="cfg-mad-we" onchange="saveSettingsFromUI()"></div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group"><label>Majoration Nuit (€)</label><input type="number" id="cfg-nuit" onchange="saveSettingsFromUI()"></div>
-                    <div class="form-group"><label>Semaine Court / Long (€)</label><input type="text" id="cfg-sem-forfaits" disabled style="background:#f1f5f9;"></div>
+                    <div class="form-group"><label>Majoration Nuit (EUR)</label><input type="number" id="cfg-nuit" onchange="saveSettingsFromUI()"></div>
+                    <div class="form-group"><label>Semaine Court / Long (EUR)</label><input type="text" id="cfg-sem-forfaits" disabled style="background:#f1f5f9;"></div>
                 </div>
+
+                <!-- Liste des règles appliquées -->
+                <div class="rules-summary-box" id="cfg-rules-summary"></div>
             </div>
 
-            <div class="chart-box">
-                <div class="kpi-label" style="margin-bottom: 12px;">Import / Export Données</div>
-                <div class="form-group">
-                    <label style="font-size: calc(var(--font-scale) * 0.8);">Import CSV Pléiades</label>
-                    <input type="file" id="file-csv-pleiades" accept=".csv" style="margin-bottom: 8px;">
-                    <button class="btn btn-secondary" onclick="importCSVPleiades()">Charger CSV Pléiades</button>
+            <!-- Sous-menu repliable Import / Export & Pléiades -->
+            <div class="chart-box collapsible-card" id="card-data-io">
+                <div class="collapsible-header" onclick="toggleDataMenu()">
+                    <div>
+                        <div class="kpi-label" style="margin-bottom: 2px;">Donn&eacute;es, Sauvegarde &amp; Pl&eacute;iades</div>
+                        <div style="font-size: calc(var(--font-scale) * 0.8); color: var(--text-muted);">Import CSV/JSON et exports</div>
+                    </div>
+                    <span class="collapsible-chevron">&#9660;</span>
                 </div>
-                <div class="form-group" style="margin-top: 12px;">
-                    <label style="font-size: calc(var(--font-scale) * 0.8);">Restauration JSON</label>
-                    <input type="file" id="file-json-import" accept=".json" style="margin-bottom: 8px;">
-                    <button class="btn btn-secondary" onclick="importDataJSON()">Restaurer JSON</button>
-                </div>
-                <div class="form-row" style="margin-top: 12px;">
-                    <button class="btn btn-secondary" onclick="exportDataJSON()">Export JSON</button>
-                    <button class="btn btn-secondary" onclick="exportDataCSV()">Export CSV</button>
+                <div class="collapsible-body">
+                    <input type="file" id="file-csv-pleiades" accept=".csv" style="display: none;" onchange="importCSVPleiades()">
+                    <input type="file" id="file-json-import" accept=".json" style="display: none;" onchange="importDataJSON()">
+
+                    <div class="compact-actions-grid" style="margin-bottom: 10px;">
+                        <button type="button" class="btn btn-secondary btn-compact" onclick="document.getElementById('file-csv-pleiades').click()">Import CSV Pl&eacute;iades</button>
+                        <button type="button" class="btn btn-secondary btn-compact" onclick="document.getElementById('file-json-import').click()">Restaurer JSON</button>
+                    </div>
+                    <div class="compact-actions-grid">
+                        <button type="button" class="btn btn-secondary btn-compact" onclick="exportDataJSON()">Export JSON</button>
+                        <button type="button" class="btn btn-secondary btn-compact" onclick="exportDataCSV()">Export CSV</button>
+                    </div>
                 </div>
             </div>
         </div>
 
     </div>
 
+    <!-- TOAST DE RETOUR VISUEL -->
+    <div id="toast-feedback" class="toast" role="status" aria-live="polite"></div>
+
     <!-- NAVIGATION INFÉRIEURE -->
     <div class="bottom-nav">
         <div class="bottom-nav-item active" id="nav-home" onclick="showScreen('home')">
-            <div class="bottom-nav-icon">🏠</div>
+            <div class="bottom-nav-icon">&#127968;</div>
             <div>Accueil</div>
         </div>
         <div class="bottom-nav-item" id="nav-list" onclick="showScreen('list')">
-            <div class="bottom-nav-icon">📋</div>
+            <div class="bottom-nav-icon">&#128203;</div>
             <div>Suivi</div>
         </div>
         <div class="bottom-nav-item" id="nav-recap" onclick="showScreen('recap')">
-            <div class="bottom-nav-icon">🧾</div>
+            <div class="bottom-nav-icon">&#128176;</div>
             <div>Paie</div>
         </div>
         <div class="bottom-nav-item" id="nav-charts" onclick="showScreen('charts')">
-            <div class="bottom-nav-icon">📊</div>
+            <div class="bottom-nav-icon">&#128202;</div>
             <div>Stats</div>
         </div>
         <div class="bottom-nav-item" id="nav-settings" onclick="showScreen('settings')">
-            <div class="bottom-nav-icon">⚙️</div>
+            <div class="bottom-nav-icon">&#9881;</div>
             <div>Config</div>
         </div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'app_suivi_interventions_v8.4';
+        const STORAGE_KEY = 'app_suivi_interventions_v8.9';
 
         function defaultState() {
             return {
@@ -644,6 +760,8 @@
         let userManualDateFin = false;
         let recapSelectedMonth = '';
         let recapOpen = {};
+        let toastTimer = null;
+        let openCardsSet = new Set();
 
         const TYPE_LABELS = {
             'EMO': 'EMO',
@@ -659,7 +777,7 @@
             { key: 'PRESENCE_MATINALE', label: 'PRESENCE MATINALE' }
         ];
 
-        /* ---------- Utilitaires de dates (heure locale, jamais UTC) ---------- */
+        /* ---------- Utilitaires de dates, formatage & retour visuel ---------- */
 
         function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -682,7 +800,46 @@
 
         function fmtEur(n) {
             const v = Math.round((n || 0) * 100) / 100;
-            return String(v).replace('.', ',') + ' €';
+            return String(v).replace('.', ',') + ' EUR';
+        }
+
+        function formatDurationHuman(hours) {
+            const safeHours = Math.max(0, Number(hours) || 0);
+            const totalMinutes = Math.round(safeHours * 60);
+            if (totalMinutes === 0) return '0 min';
+            const h = Math.floor(totalMinutes / 60);
+            const m = totalMinutes % 60;
+            if (h === 0) return `${m} min`;
+            if (m === 0) return `${h}h`;
+            return `${h}h ${pad2(m)}min`;
+        }
+
+        function showToast(message) {
+            const el = document.getElementById('toast-feedback');
+            if (!el) return;
+            el.textContent = message;
+            el.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('show');
+            }, 2400);
+        }
+
+        function getWorkflowStatus(item, isLateManager) {
+            if (item.paie && item.paie.status === 'PAYEE') {
+                return { code: 'PAYEE', label: 'Payé', badgeClass: 'badge-ok' };
+            }
+            if (item.validation && item.validation.status === 'VALIDEE') {
+                return { code: 'ATTENTE_PAIE', label: 'Attente paie', badgeClass: 'badge-paie' };
+            }
+            if (item.declaration && item.declaration.status === 'DECLAREE') {
+                return {
+                    code: 'ATTENTE_VALIDATION',
+                    label: 'Attente validation',
+                    badgeClass: isLateManager ? 'badge-alert' : 'badge-pending'
+                };
+            }
+            return { code: 'A_DECLARER', label: 'À déclarer', badgeClass: 'badge-declare' };
         }
 
         /* ---------- Jours fériés et jours ouvrés ---------- */
@@ -747,7 +904,6 @@
             return `${pad2(targetDate.getMonth() + 1)}/${targetDate.getFullYear()}`;
         }
 
-        // Le mois réel (figé au paiement ou saisi) est prioritaire sur l'estimation.
         function getPayMonth(item) {
             if (item.moisPaieReel) return item.moisPaieReel;
             return getEstimatedPayMonth(item.dateDebut, item.validation ? item.validation.date : null);
@@ -760,14 +916,12 @@
         /* ---------- Catégories de la fiche de paie ---------- */
 
         function normLabel(s) {
-            return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+            return String(s == null ? '' : s).normalize('NFD').replace(/[-]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
         }
 
-        // Les données importées (CSV Pléiades, anciennes versions) ont souvent le type
-        // SITE_REMOTE pour tout : on retrouve EMO et Astreinte semaine par le libellé.
         function inferTypeFromLabel(libelle, prime) {
             const l = normLabel(libelle);
-            if (/^EMO\b/.test(l) || /EARLY MORNING/.test(l)) return 'EMO';
+            if (/^EMO /.test(l) || /EARLY MORNING/.test(l)) return 'EMO';
             if (/^ASTREINTE( SEMAINE( COMPLETE)?)?$/.test(l)) return 'ASTREINTE_SEMAINE';
             if (/ASTREINTE/.test(l) && prime === appState.settings.astreinteSemainePrime) return 'ASTREINTE_SEMAINE';
             return 'SITE_REMOTE';
@@ -800,7 +954,7 @@
             if (type === 'MAD_JOUR') {
                 const day = parseLocalDate(data.dateDebut).getDay(), isHoliday = isFrenchHoliday(data.dateDebut);
                 prime = (day === 0 || day === 6 || isHoliday) ? appState.settings.madWeekEnd : appState.settings.madSemaine;
-                return { prime, recup: 0, durationHours: 24.0, rules: [`Mise à disposition (${prime} €)`] };
+                return { prime, recup: 0, durationHours: 24.0, rules: [`Mise a disposition (${prime} EUR)`] };
             }
 
             const dtStart = new Date(`${data.dateDebut}T${data.heureDebut || '00:00'}:00`);
@@ -815,30 +969,29 @@
                 const cfg = appState.settings.forfaits.dimanche;
                 prime = isLong ? cfg.long : cfg.court;
                 recup = isLong ? cfg.recupLong : cfg.recupCourt;
-                rules.push(`Forfait Dimanche/Férié (${isLong ? 'Long' : 'Court'}): ${prime} €`);
+                rules.push(`Forfait Dimanche/Ferie (${isLong ? 'Long' : 'Court'}): ${prime} EUR`);
             } else if (endDay === 6 || startDay === 6) {
                 const cfg = appState.settings.forfaits.samedi;
                 prime = isLong ? cfg.long : cfg.court;
                 recup = isLong ? cfg.recupLong : cfg.recupCourt;
-                rules.push(`Forfait Samedi (${isLong ? 'Long' : 'Court'}): ${prime} €`);
+                rules.push(`Forfait Samedi (${isLong ? 'Long' : 'Court'}): ${prime} EUR`);
             } else {
                 const cfg = appState.settings.forfaits.semaine;
                 prime = isLong ? cfg.long : cfg.court;
                 recup = 0;
-                rules.push(`Forfait Semaine (${isLong ? 'Long' : 'Court'}): ${prime} €`);
+                rules.push(`Forfait Semaine (${isLong ? 'Long' : 'Court'}): ${prime} EUR`);
             }
 
-            if (!isSundayOrHoliday) {
-                let hasNightOverlap = false, cur = new Date(dtStart);
-                while (cur < dtEnd) {
-                    const h = cur.getHours();
-                    if (h >= 21 || h < 7) { hasNightOverlap = true; break; }
-                    cur.setTime(cur.getTime() + 15 * 60 * 1000);
-                }
-                if (hasNightOverlap) {
-                    prime += appState.settings.majorNuit;
-                    rules.push(`Majoration nuit (+${appState.settings.majorNuit} €)`);
-                }
+            // Majoration nuit applicable y compris le week-end et jours feries
+            let hasNightOverlap = false, cur = new Date(dtStart);
+            while (cur < dtEnd) {
+                const h = cur.getHours();
+                if (h >= 21 || h < 7) { hasNightOverlap = true; break; }
+                cur.setTime(cur.getTime() + 15 * 60 * 1000);
+            }
+            if (hasNightOverlap) {
+                prime += appState.settings.majorNuit;
+                rules.push(`Majoration nuit (+${appState.settings.majorNuit} EUR)`);
             }
 
             return { prime, recup, durationHours, rules };
@@ -914,9 +1067,9 @@
 
             if (!dateDebut) return;
             const calc = calculateRules({ type, dateDebut, dateFin: dateFin || dateDebut, heureDebut, heureFin });
-            document.getElementById('calc-prime').innerText = `${calc.prime} €`;
+            document.getElementById('calc-prime').innerText = `${calc.prime} EUR`;
             document.getElementById('calc-recup').innerText = `${calc.recup} j`;
-            document.getElementById('calc-rules').innerHTML = calc.rules.map(r => `• ${escapeHtml(r)}`).join('<br>');
+            document.getElementById('calc-rules').innerHTML = calc.rules.map(r => `&bull; ${escapeHtml(r.replace(/€/g, 'EUR'))}`).join('<br>');
         }
 
         /* ---------- Saisie ---------- */
@@ -954,24 +1107,27 @@
                         ...old,
                         type, libelle, dateDebut, dateFin, heureDebut, heureFin,
                         prime: calc.prime, recup: calc.recup, durationHours: calc.durationHours, rules: calc.rules,
+                        declaration: valDate ? { status: 'DECLAREE', date: old.declaration.date || valDate } : old.declaration,
                         validation: {
-                            status: valDate ? 'VALIDEE' : old.validation.status,
-                            date: valDate
+                            status: valDate ? 'VALIDEE' : 'EN_ATTENTE',
+                            date: valDate || ''
                         },
                         moisPaieEstime: estimatedPay,
                         moisPaieReel: reelInput || (isPaid ? estimatedPay : '')
                     };
                 }
+                showToast("Intervention mise a jour");
             } else {
                 appState.interventions.push({
                     id: 'INT-' + Date.now(), type, libelle, dateDebut, dateFin, heureDebut, heureFin,
                     prime: calc.prime, recup: calc.recup, durationHours: calc.durationHours, rules: calc.rules,
-                    declaration: { status: 'A_DECLARER', date: null },
-                    validation: { status: valDate ? 'VALIDEE' : 'EN_ATTENTE', date: valDate },
+                    declaration: { status: valDate ? 'DECLAREE' : 'A_DECLARER', date: valDate || null },
+                    validation: { status: valDate ? 'VALIDEE' : 'EN_ATTENTE', date: valDate || '' },
                     paie: { status: 'A_VERIFIER', date: null },
                     moisPaieEstime: estimatedPay,
                     moisPaieReel: reelInput
                 });
+                showToast("Intervention enregistree");
             }
 
             saveToLocalStorage();
@@ -981,9 +1137,11 @@
         function confirmDeleteIntervention() {
             const editId = document.getElementById('edit-id').value;
             if (!editId) return;
-            if (confirm("Êtes-vous sûr de vouloir supprimer cette intervention ?")) {
+            if (confirm("Etes-vous sur de vouloir supprimer cette intervention ?")) {
                 appState.interventions = appState.interventions.filter(i => i.id !== editId);
+                openCardsSet.delete(editId);
                 saveToLocalStorage();
+                showToast("Intervention supprimee");
                 showScreen('list');
             }
         }
@@ -1007,6 +1165,12 @@
             showScreen('form');
         }
 
+        function toggleCardOpen(cardEl, id) {
+            cardEl.classList.toggle('open');
+            if (cardEl.classList.contains('open')) openCardsSet.add(id);
+            else openCardsSet.delete(id);
+        }
+
         /* ---------- Liste ---------- */
 
         function renderList() {
@@ -1028,9 +1192,9 @@
                 if (!matchesSearch) return false;
 
                 if (filter === 'NON_PAYEE') return item.paie.status !== 'PAYEE';
-                if (filter === 'A_DECLARER') return item.declaration.status === 'A_DECLARER';
-                if (filter === 'EN_ATTENTE_MANAGER') return item.validation.status === 'EN_ATTENTE' && item.declaration.status === 'DECLAREE';
-                if (filter === 'A_VERIFIER_PAIE') return item.paie.status === 'A_VERIFIER' && item.validation.status === 'VALIDEE';
+                if (filter === 'A_DECLARER') return item.declaration.status !== 'DECLAREE' && item.paie.status !== 'PAYEE';
+                if (filter === 'EN_ATTENTE_MANAGER') return item.declaration.status === 'DECLAREE' && item.validation.status !== 'VALIDEE' && item.paie.status !== 'PAYEE';
+                if (filter === 'A_VERIFIER_PAIE') return item.validation.status === 'VALIDEE' && item.paie.status !== 'PAYEE';
                 if (filter === 'PAYEE') return item.paie.status === 'PAYEE';
                 return true;
             });
@@ -1040,46 +1204,52 @@
 
             filtered.forEach(item => {
                 const limitDateManager = get10thWorkingDayOfMonth(item.dateDebut);
-                const isLateManager = item.validation.status === 'EN_ATTENTE' && todayStr() > limitDateManager;
+                const isLateManager = item.declaration.status === 'DECLAREE' && item.validation.status === 'EN_ATTENTE' && todayStr() > limitDateManager;
+                const statusInfo = getWorkflowStatus(item, isLateManager);
                 const moisPaie = getPayMonth(item);
                 const catKey = getPayCategory(item);
                 const catLabel = PAY_CATEGORIES.find(c => c.key === catKey).label;
-                const valDateText = (item.validation && item.validation.date) ? `Validée le : ${item.validation.date}` : 'Validation manager non renseignée';
+                const valDateText = (item.validation && item.validation.date) ? `Valid&eacute;e le : ${escapeHtml(item.validation.date)}` : 'Validation manager non renseign&eacute;e';
+                const humanDuration = formatDurationHuman(item.durationHours);
 
-                const rulesHtml = (item.rules || []).map(r => `• ${escapeHtml(r)}`).join('<br>');
-                const safeTypeLabel = TYPE_LABELS[item.type] || item.type;
+                const rulesHtml = (item.rules || []).map(r => `&bull; ${escapeHtml(r.replace(/€/g, 'EUR'))}`).join('<br>');
+                const safeTypeLabel = TYPE_LABELS[item.type] || escapeHtml(item.type);
+
+                const isDeclared = item.declaration.status === 'DECLAREE';
+                const isValidated = item.validation.status === 'VALIDEE';
+                const isPaid = item.paie.status === 'PAYEE';
 
                 const card = document.createElement('div');
-                card.className = 'inter-card';
+                card.className = 'inter-card' + (openCardsSet.has(item.id) ? ' open' : '');
                 card.innerHTML = `
-                    <div class="inter-header" onclick="this.parentElement.classList.toggle('open')">
+                    <div class="inter-header" onclick="toggleCardOpen(this.parentElement, '${item.id}')">
                         <div class="inter-header-info">
                             <h3>${escapeHtml(item.libelle)}</h3>
-                            <p>${escapeHtml(item.dateDebut)} • ${escapeHtml(safeTypeLabel)}</p>
+                            <p>${escapeHtml(item.dateDebut)} &bull; ${safeTypeLabel}</p>
                         </div>
                         <div class="inter-badges">
-                            <div style="font-weight:700; color:var(--primary);">${item.prime} €</div>
-                            <span class="badge ${item.paie.status === 'PAYEE' ? 'badge-ok' : (isLateManager ? 'badge-alert' : 'badge-pending')}">
-                                ${item.paie.status === 'PAYEE' ? 'Payée' : (item.validation.status === 'VALIDEE' ? 'Validée' : 'En Attente')}
+                            <div style="font-weight:700; color:var(--primary);">${item.prime} EUR</div>
+                            <span class="badge ${statusInfo.badgeClass}">
+                                ${statusInfo.label}
                             </span>
                         </div>
                     </div>
                     <div class="inter-details">
-                        <p style="font-size: calc(var(--font-scale) * 0.85); margin-bottom:6px;"><strong>Heures / Durée :</strong> ${item.heureDebut || '--:--'} - ${item.heureFin || '--:--'} (${item.durationHours || 1}h)</p>
-                        <p style="font-size: calc(var(--font-scale) * 0.85); margin-bottom:6px;"><strong>Récupération acquise :</strong> ${item.recup || 0} j</p>
-                        <p style="font-size: calc(var(--font-scale) * 0.85); margin-bottom:6px;"><strong>Mois de paie :</strong> <span style="color:var(--primary); font-weight:700;">${moisPaie}</span>${item.moisPaieReel ? ' (réel)' : ' (estimé)'}</p>
+                        <p style="font-size: calc(var(--font-scale) * 0.85); margin-bottom:6px;"><strong>Heures / Dur&eacute;e :</strong> ${item.heureDebut || '--:--'} - ${item.heureFin || '--:--'} (${humanDuration})</p>
+                        <p style="font-size: calc(var(--font-scale) * 0.85); margin-bottom:6px;"><strong>R&eacute;cup&eacute;ration acquise :</strong> ${item.recup || 0} j</p>
+                        <p style="font-size: calc(var(--font-scale) * 0.85); margin-bottom:6px;"><strong>Mois de paie :</strong> <span style="color:var(--primary); font-weight:700;">${escapeHtml(moisPaie)}</span>${item.moisPaieReel ? ' (réel)' : ' (estimé)'}</p>
                         <p style="font-size: calc(var(--font-scale) * 0.85); margin-bottom:6px;"><strong>Ligne de paie :</strong> ${catLabel}</p>
                         <p style="font-size: calc(var(--font-scale) * 0.8); color:var(--text-muted); margin-bottom:6px;">${valDateText}</p>
                         <div style="background:#fff; padding:12px; border-radius:10px; margin-bottom:12px; font-size: calc(var(--font-scale) * 0.8); color:var(--text-muted); border:1px solid #e2e8f0;">
                             ${rulesHtml}
                         </div>
                         <div class="form-row" style="margin-bottom:8px;">
-                            <button class="btn btn-secondary" onclick="updateAdminStatus('${item.id}', 'DECLARER')">${item.declaration.status === 'DECLAREE' ? '✓ Déclarée' : 'Déclarer'}</button>
-                            <button class="btn btn-secondary" onclick="updateAdminStatus('${item.id}', 'VALIDER')">${item.validation.status === 'VALIDEE' ? '✓ Validée' : 'Valider Manager'}</button>
+                            <button type="button" class="btn ${isDeclared ? 'btn-action-active' : 'btn-secondary'}" onclick="updateAdminStatus('${item.id}', 'DECLARER')">${isDeclared ? '&#10003; D&eacute;clar&eacute;e' : 'D&eacute;clar&eacute;e'}</button>
+                            <button type="button" class="btn ${isValidated ? 'btn-action-active' : 'btn-secondary'}" onclick="updateAdminStatus('${item.id}', 'VALIDER')">${isValidated ? '&#10003; Valid&eacute;e' : 'Valid&eacute;e'}</button>
                         </div>
                         <div class="form-row">
-                            <button class="btn btn-secondary" onclick="updateAdminStatus('${item.id}', 'PAYEE')">${item.paie.status === 'PAYEE' ? '✓ Payée' : 'Marquer Payée'}</button>
-                            <button class="btn" onclick="editIntervention('${item.id}')">Éditer</button>
+                            <button type="button" class="btn ${isPaid ? 'btn-action-active' : 'btn-secondary'}" onclick="updateAdminStatus('${item.id}', 'PAYEE')">${isPaid ? '&#10003; Pay&eacute;e' : 'Pay&eacute;e'}</button>
+                            <button type="button" class="btn" onclick="editIntervention('${item.id}')">&Eacute;diter</button>
                         </div>
                     </div>
                 `;
@@ -1091,19 +1261,72 @@
             const item = appState.interventions.find(i => i.id === id);
             if (!item) return;
             const today = todayStr();
-            if (action === 'DECLARER') { item.declaration.status = 'DECLAREE'; item.declaration.date = today; }
-            else if (action === 'VALIDER') {
-                item.validation.status = 'VALIDEE';
-                item.validation.date = today;
-                item.moisPaieEstime = getEstimatedPayMonth(item.dateDebut, today);
+            let feedbackMsg = '';
+
+            if (action === 'DECLARER') {
+                if (item.declaration.status === 'DECLAREE') {
+                    item.declaration.status = 'A_DECLARER';
+                    item.declaration.date = null;
+                    item.validation.status = 'EN_ATTENTE';
+                    item.validation.date = '';
+                    item.paie.status = 'A_VERIFIER';
+                    item.paie.date = null;
+                    item.moisPaieReel = '';
+                    feedbackMsg = 'Declaration annulee -> A declarer';
+                } else {
+                    item.declaration.status = 'DECLAREE';
+                    item.declaration.date = today;
+                    feedbackMsg = 'Marquee Declaree -> Attente validation';
+                }
+            } else if (action === 'VALIDER') {
+                if (item.validation.status === 'VALIDEE') {
+                    item.validation.status = 'EN_ATTENTE';
+                    item.validation.date = '';
+                    item.paie.status = 'A_VERIFIER';
+                    item.paie.date = null;
+                    item.moisPaieReel = '';
+                    item.moisPaieEstime = getEstimatedPayMonth(item.dateDebut, null);
+                    feedbackMsg = 'Validation annulee -> Attente validation';
+                } else {
+                    if (item.declaration.status !== 'DECLAREE') {
+                        item.declaration.status = 'DECLAREE';
+                        item.declaration.date = today;
+                    }
+                    item.validation.status = 'VALIDEE';
+                    item.validation.date = today;
+                    item.moisPaieEstime = getEstimatedPayMonth(item.dateDebut, today);
+                    feedbackMsg = 'Marquee Validee -> Attente paie';
+                }
+            } else if (action === 'PAYEE') {
+                if (item.paie.status === 'PAYEE') {
+                    item.paie.status = 'A_VERIFIER';
+                    item.paie.date = null;
+                    item.moisPaieReel = '';
+                    feedbackMsg = 'Paiement annule -> Attente paie';
+                } else {
+                    if (item.declaration.status !== 'DECLAREE') {
+                        item.declaration.status = 'DECLAREE';
+                        item.declaration.date = today;
+                    }
+                    if (item.validation.status !== 'VALIDEE') {
+                        item.validation.status = 'VALIDEE';
+                        item.validation.date = today;
+                        item.moisPaieEstime = getEstimatedPayMonth(item.dateDebut, today);
+                    }
+                    if (!item.moisPaieReel) {
+                        item.moisPaieReel = getEstimatedPayMonth(item.dateDebut, item.validation ? item.validation.date : null);
+                    }
+                    item.paie.status = 'PAYEE';
+                    item.paie.date = today;
+                    feedbackMsg = 'Marquee Payee';
+                }
             }
-            else if (action === 'PAYEE') {
-                if (!item.moisPaieReel) item.moisPaieReel = getEstimatedPayMonth(item.dateDebut, item.validation ? item.validation.date : null);
-                item.paie.status = 'PAYEE';
-                item.paie.date = today;
-            }
+
+            openCardsSet.add(id);
             saveToLocalStorage();
+            updateKPIs();
             renderList();
+            showToast(feedbackMsg);
         }
 
         function updateKPIs() {
@@ -1114,7 +1337,7 @@
                     totalRecupNonPayee += (i.recup || 0);
                 }
             });
-            document.getElementById('kpi-primes-attente').innerText = `${primesAttente} €`;
+            document.getElementById('kpi-primes-attente').innerText = `${primesAttente} EUR`;
             document.getElementById('kpi-solde-recup').innerText = `${totalRecupNonPayee} j`;
         }
 
@@ -1178,14 +1401,14 @@
                 totalCalc += calc;
                 const canOpen = lines.length > 0;
                 const open = canOpen && !!recapOpen[cat.key];
-                const detailHtml = lines.map(i => `<div class="cat-line"><span>${escapeHtml(i.dateDebut)} • ${escapeHtml(i.libelle)}</span><span>${fmtEur(i.prime)}</span></div>`).join('');
+                const detailHtml = lines.map(i => `<div class="cat-line"><span>${escapeHtml(i.dateDebut)} &bull; ${escapeHtml(i.libelle)}</span><span>${fmtEur(i.prime)}</span></div>`).join('');
 
                 html += `
                 <div class="inter-card ${open ? 'open' : ''}">
                     <div class="inter-header" ${canOpen ? `onclick="toggleRecapDetail('${cat.key}')"` : 'style="cursor:default;"'}>
                         <div class="inter-header-info">
                             <h3>${cat.label}</h3>
-                            <p>${lines.length} intervention${lines.length > 1 ? 's' : ''}${canOpen ? (open ? ' · ▲' : ' · ▼') : ''}</p>
+                            <p>${lines.length} intervention${lines.length > 1 ? 's' : ''}${canOpen ? (open ? ' &middot; &#9650;' : ' &middot; &#9660;') : ''}</p>
                         </div>
                         <div class="val-prime">${fmtEur(calc)}</div>
                     </div>
@@ -1212,14 +1435,40 @@
             saveToLocalStorage();
         }
 
+        function toggleDataMenu() {
+            const card = document.getElementById('card-data-io');
+            if (card) card.classList.toggle('open');
+        }
+
+        function renderRulesSummaryInSettings() {
+            const el = document.getElementById('cfg-rules-summary');
+            if (!el) return;
+            const s = appState.settings;
+            const f = s.forfaits;
+            el.innerHTML = `
+                <h4>R&egrave;gles de calcul appliqu&eacute;es</h4>
+                <ul class="rules-summary-list">
+                    <li><strong>EMO (07h00 - 08h00) :</strong> forfait fixe de ${s.emoPrime} EUR (sans r&eacute;cup&eacute;ration).</li>
+                    <li><strong>Astreinte semaine compl&egrave;te :</strong> forfait fixe de ${s.astreinteSemainePrime} EUR.</li>
+                    <li><strong>Mise &agrave; disposition (MAD) :</strong> ${s.madSemaine} EUR en semaine, ${s.madWeekEnd} EUR le week-end ou jour f&eacute;ri&eacute;.</li>
+                    <li><strong>Intervention Semaine (Lun-Ven) :</strong> ${f.semaine.court} EUR (&lt; 4h) / ${f.semaine.long} EUR (&ge; 4h), sans r&eacute;cup&eacute;ration.</li>
+                    <li><strong>Intervention Samedi :</strong> ${f.samedi.court} EUR + ${f.samedi.recupCourt} j (&lt; 4h) / ${f.samedi.long} EUR + ${f.samedi.recupLong} j (&ge; 4h).</li>
+                    <li><strong>Intervention Dimanche / F&eacute;ri&eacute; :</strong> ${f.dimanche.court} EUR + ${f.dimanche.recupCourt} j (&lt; 4h) / ${f.dimanche.long} EUR + ${f.dimanche.recupLong} j (&ge; 4h).</li>
+                    <li><strong>Majoration Nuit (21h00 - 07h00) :</strong> +${s.majorNuit} EUR ajout&eacute;s si l'intervention chevauche la plage de nuit (semaine, week-end et f&eacute;ri&eacute;s).</li>
+                    <li><strong>R&egrave;gle de paie :</strong> bascule au mois suivant si la validation manager intervient apr&egrave;s le 10&egrave;me jour ouvr&eacute; du mois (sauf mois r&eacute;el renseign&eacute;).</li>
+                </ul>
+            `;
+        }
+
         function loadSettingsToUI() {
             document.getElementById('cfg-emo').value = appState.settings.emoPrime;
             document.getElementById('cfg-astreinte').value = appState.settings.astreinteSemainePrime;
             document.getElementById('cfg-mad-sem').value = appState.settings.madSemaine;
             document.getElementById('cfg-mad-we').value = appState.settings.madWeekEnd;
             document.getElementById('cfg-nuit').value = appState.settings.majorNuit;
-            document.getElementById('cfg-sem-forfaits').value = `${appState.settings.forfaits.semaine.court}€ / ${appState.settings.forfaits.semaine.long}€`;
+            document.getElementById('cfg-sem-forfaits').value = `${appState.settings.forfaits.semaine.court} EUR / ${appState.settings.forfaits.semaine.long} EUR`;
             document.getElementById('font-size-selector').value = appState.fontSize || 'font-normal';
+            renderRulesSummaryInSettings();
         }
 
         function numOr(id, def) {
@@ -1235,6 +1484,8 @@
             s.madWeekEnd = numOr('cfg-mad-we', s.madWeekEnd);
             s.majorNuit = numOr('cfg-nuit', s.majorNuit);
             saveToLocalStorage();
+            renderRulesSummaryInSettings();
+            showToast("Parametres enregistres");
         }
 
         /* ---------- Import / Export ---------- */
@@ -1242,7 +1493,7 @@
         function importCSVPleiades() {
             const fileInput = document.getElementById('file-csv-pleiades');
             const file = fileInput.files[0];
-            if (!file) return alert('Sélectionnez un fichier CSV.');
+            if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
                 const lines = e.target.result.split('\n');
@@ -1258,9 +1509,9 @@
                             type: inferTypeFromLabel(cols[2], parseFloat((cols[9] || '0').replace(',', '.'))), libelle: cols[2] || 'Intervention RH',
                             dateDebut: dateRH, dateFin: dateRH, heureDebut: cols[6] || "00:00", heureFin: cols[7] || "00:00",
                             prime: parseFloat((cols[9] || '0').replace(',', '.')), recup: parseFloat((cols[10] || '0').replace(',', '.')),
-                            durationHours: 1.0, rules: ["Importé depuis Pléiades RH"],
+                            durationHours: 1.0, rules: ["Importe depuis Pleiades RH"],
                             declaration: { status: 'DECLAREE', date: dateRH },
-                            validation: { status: valDateRH ? 'VALIDEE' : 'EN_ATTENTE', date: valDateRH },
+                            validation: { status: valDateRH ? 'VALIDEE' : 'EN_ATTENTE', date: valDateRH || '' },
                             paie: { status: cols[11] === 'Traitée' ? 'PAYEE' : 'A_VERIFIER', date: null },
                             moisPaieEstime: getEstimatedPayMonth(dateRH, valDateRH),
                             moisPaieReel: cols[11] === 'Traitée' ? getEstimatedPayMonth(dateRH, valDateRH) : ''
@@ -1268,8 +1519,9 @@
                         count++;
                     }
                 });
+                fileInput.value = '';
                 saveToLocalStorage();
-                alert(`${count} interventions importées !`);
+                showToast(`${count} interventions importees`);
                 showScreen('home');
             };
             reader.readAsText(file, 'ISO-8859-1');
@@ -1278,7 +1530,7 @@
         function importDataJSON() {
             const fileInput = document.getElementById('file-json-import');
             const file = fileInput.files[0];
-            if (!file) return alert('Sélectionnez un fichier JSON.');
+            if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
@@ -1288,12 +1540,13 @@
                         freezePaidMonths();
                         saveToLocalStorage();
                         document.body.className = appState.fontSize || 'font-normal';
-                        alert('Restauration réussie !');
+                        showToast('Restauration JSON reussie');
                         showScreen('home');
                     } else {
                         alert('Fichier JSON invalide.');
                     }
                 } catch(err) { alert('Fichier JSON invalide.'); }
+                fileInput.value = '';
             };
             reader.readAsText(file);
         }
@@ -1310,7 +1563,8 @@
         }
 
         function exportDataJSON() {
-            downloadFile('backup_interventions_v8.4.json', 'application/json', JSON.stringify(appState, null, 2));
+            downloadFile('backup_interventions_v8.9.json', 'application/json', JSON.stringify(appState, null, 2));
+            showToast("Export JSON genere");
         }
 
         function exportDataCSV() {
@@ -1320,7 +1574,8 @@
                 const lib = String(i.libelle || '').replace(/;/g, ',').replace(/[\r\n]+/g, ' ');
                 csv += `${i.id};${i.type};${lib};${i.dateDebut};${i.dateFin || ''};${i.prime};${i.recup};${getPayMonth(i)};${cat}\n`;
             });
-            downloadFile('export_interventions_v8.4.csv', 'text/csv;charset=utf-8', '\ufeff' + csv);
+            downloadFile('export_interventions_v8.9.csv', 'text/csv;charset=utf-8', '\ufeff' + csv);
+            showToast("Export CSV genere");
         }
 
         /* ---------- Graphiques ---------- */
@@ -1373,7 +1628,7 @@
             let svgPrimes = `<svg width="100%" height="100%" viewBox="0 0 ${months.length * 60 + 40} 180">`;
             months.forEach((m, idx) => {
                 const val = monthlyPrimes[m], height = (val / maxPrime) * 120, x = idx * 60 + 30, y = 140 - height;
-                svgPrimes += `<rect x="${x}" y="${y}" width="34" height="${height}" fill="#3b82f6" rx="8" style="cursor:pointer;" onclick="filterByMonth('${m}')"/><text x="${x + 17}" y="${y - 6}" font-size="10" text-anchor="middle" font-weight="bold" fill="#0f172a">${val}€</text><text x="${x + 17}" y="160" font-size="10" text-anchor="middle" fill="#64748b">${m.substring(5)}</text>`;
+                svgPrimes += `<rect x="${x}" y="${y}" width="34" height="${height}" fill="#3b82f6" rx="8" style="cursor:pointer;" onclick="filterByMonth('${m}')"/><text x="${x + 17}" y="${y - 6}" font-size="10" text-anchor="middle" font-weight="bold" fill="#0f172a">${val} EUR</text><text x="${x + 17}" y="160" font-size="10" text-anchor="middle" fill="#64748b">${m.substring(5)}</text>`;
             });
             primesContainer.innerHTML = svgPrimes + `</svg>`;
 
@@ -1417,7 +1672,6 @@
             return s;
         }
 
-        // Fige le mois de paie des interventions déjà payées pour qu'il ne dérive plus.
         function freezePaidMonths() {
             let changed = false;
             appState.interventions.forEach(i => {
@@ -1433,8 +1687,8 @@
 
         function loadFromLocalStorage() {
             try {
-                // Recherche progressive dans les clés précédentes pour ne rien perdre
                 const data = localStorage.getItem(STORAGE_KEY) ||
+                             localStorage.getItem('app_suivi_interventions_v8.4') ||
                              localStorage.getItem('app_suivi_interventions_v8.3') ||
                              localStorage.getItem('app_suivi_interventions_v8.2') ||
                              localStorage.getItem('app_suivi_interventions_v8.1') ||
