@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi Personnel des Interventions - V8.12</title>
+    <title>Suivi Personnel des Interventions - V8.13</title>
 
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1e293b">
@@ -828,7 +828,7 @@
                     <div class="form-group"><label for="onb-mad-sem">MAD Semaine</label><input type="number" step="0.01" id="onb-mad-sem" required></div>
                     <div class="form-group"><label for="onb-mad-we">MAD WE / F&eacute;ri&eacute;</label><input type="number" step="0.01" id="onb-mad-we" required></div>
                 </div>
-                <div class="form-group"><label for="onb-nuit">Majoration Nuit (21h - 07h)</label><input type="number" step="0.01" id="onb-nuit" required></div>
+                <div class="form-group"><label for="onb-nuit">Forfait nuit WE / férié (21h - 07h)</label><input type="number" step="0.01" id="onb-nuit" required></div>
 
                 <div class="onboarding-section-title">Interventions Semaine (Lun - Ven, EUR)</div>
                 <div class="form-row">
@@ -903,7 +903,7 @@
                     astreinteSemainePrime: 0,
                     madSemaine: 0,
                     madWeekEnd: 0,
-                    majorNuit: 0,
+                    majorNuit: 40,
                     forfaits: {
                         semaine: { court: 0, long: 0, recupCourt: 0, recupLong: 0 },
                         samedi: { court: 0, long: 0, recupCourt: 0, recupLong: 0 },
@@ -1222,18 +1222,42 @@
                 rules.push(`Forfait Semaine (${isLong ? 'Long' : 'Court'}): ${prime} EUR`);
             }
 
-            // Majoration nuit applicable y compris le week-end et jours feries
-            let hasNightOverlap = false, cur = new Date(dtStart);
-            while (cur < dtEnd) {
-                const h = cur.getHours();
-                if (h >= 21 || h < 7) { hasNightOverlap = true; break; }
-                cur.setTime(cur.getTime() + 15 * 60 * 1000);
+            // Prime de nuit : une seule fois si les heures de nuit (21h-07h)
+            // chevauchent un samedi, dimanche ou jour férié.
+            // Une nuit vendredi-samedi ou dimanche-lundi est donc éligible.
+            let nuitEligible = false;
+            let dayCursor = new Date(dtStart.getFullYear(), dtStart.getMonth(), dtStart.getDate());
+            while (dayCursor < dtEnd && !nuitEligible) {
+                const nightStart = new Date(dayCursor);
+                nightStart.setHours(21, 0, 0, 0);
+                const nightEnd = new Date(dayCursor);
+                nightEnd.setDate(nightEnd.getDate() + 1);
+                nightEnd.setHours(7, 0, 0, 0);
+                const overlapStart = new Date(Math.max(dtStart.getTime(), nightStart.getTime()));
+                const overlapEnd = new Date(Math.min(dtEnd.getTime(), nightEnd.getTime()));
+                if (overlapStart < overlapEnd) {
+                    // Examiner les dates civiles réellement traversées par le segment de nuit.
+                    const firstDay = new Date(overlapStart.getFullYear(), overlapStart.getMonth(), overlapStart.getDate());
+                    const lastInstant = new Date(overlapEnd.getTime() - 1);
+                    const lastDay = new Date(lastInstant.getFullYear(), lastInstant.getMonth(), lastInstant.getDate());
+                    if (isWeekendDay(fmtDate(firstDay)) || isWeekendDay(fmtDate(lastDay))) nuitEligible = true;
+                }
+                dayCursor.setDate(dayCursor.getDate() + 1);
             }
-            if (hasNightOverlap) {
+            // Examiner également la plage 00h-07h provenant de la veille.
+            if (!nuitEligible) {
+                const previous = new Date(dtStart.getFullYear(), dtStart.getMonth(), dtStart.getDate());
+                previous.setDate(previous.getDate() - 1);
+                const nightEnd = new Date(previous);
+                nightEnd.setDate(nightEnd.getDate() + 1);
+                nightEnd.setHours(7, 0, 0, 0);
+                const overlapEnd = new Date(Math.min(dtEnd.getTime(), nightEnd.getTime()));
+                if (dtStart < overlapEnd && (isWeekendDay(fmtDate(previous)) || isWeekendDay(fmtDate(dtStart)))) nuitEligible = true;
+            }
+            if (nuitEligible) {
                 prime += appState.settings.majorNuit;
-                rules.push(`Majoration nuit (+${appState.settings.majorNuit} EUR)`);
+                rules.push(`Forfait nuit WE / férié (+${appState.settings.majorNuit} EUR)`);
             }
-
             return { prime, recup, durationHours, rules };
         }
 
@@ -1697,7 +1721,7 @@
                     <div class="amounts-readonly-row"><span>Prime EMO</span><strong>${fmtEur(s.emoPrime)}</strong></div>
                     <div class="amounts-readonly-row"><span>Astreinte semaine</span><strong>${fmtEur(s.astreinteSemainePrime)}</strong></div>
                     <div class="amounts-readonly-row"><span>MAD semaine / WE-F&eacute;ri&eacute;</span><strong>${fmtEur(s.madSemaine)} / ${fmtEur(s.madWeekEnd)}</strong></div>
-                    <div class="amounts-readonly-row"><span>Majoration nuit (21h-07h)</span><strong>+${fmtEur(s.majorNuit)}</strong></div>
+                    <div class="amounts-readonly-row"><span>Forfait nuit WE / férié (21h-07h)</span><strong>+${fmtEur(s.majorNuit)}</strong></div>
                     <div class="amounts-readonly-row"><span>Semaine (&lt;4h / &ge;4h)</span><strong>${fmtEur(f.semaine.court)} / ${fmtEur(f.semaine.long)}</strong></div>
                     <div class="amounts-readonly-row"><span>Samedi (&lt;4h / &ge;4h)</span><strong>${fmtEur(f.samedi.court)} (${f.samedi.recupCourt} j) / ${fmtEur(f.samedi.long)} (${f.samedi.recupLong} j)</strong></div>
                     <div class="amounts-readonly-row"><span>Dim./F&eacute;ri&eacute; (&lt;4h / &ge;4h)</span><strong>${fmtEur(f.dimanche.court)} (${f.dimanche.recupCourt} j) / ${fmtEur(f.dimanche.long)} (${f.dimanche.recupLong} j)</strong></div>
@@ -1719,7 +1743,7 @@
                     <li><strong>Intervention Semaine (Lun-Ven) :</strong> ${f.semaine.court} EUR (&lt; 4h) / ${f.semaine.long} EUR (&ge; 4h), sans r&eacute;cup&eacute;ration.</li>
                     <li><strong>Intervention Samedi :</strong> ${f.samedi.court} EUR + ${f.samedi.recupCourt} j (&lt; 4h) / ${f.samedi.long} EUR + ${f.samedi.recupLong} j (&ge; 4h).</li>
                     <li><strong>Intervention Dimanche / F&eacute;ri&eacute; :</strong> ${f.dimanche.court} EUR + ${f.dimanche.recupCourt} j (&lt; 4h) / ${f.dimanche.long} EUR + ${f.dimanche.recupLong} j (&ge; 4h).</li>
-                    <li><strong>Majoration Nuit (21h00 - 07h00) :</strong> +${s.majorNuit} EUR ajout&eacute;s si l'intervention chevauche la plage de nuit (semaine, week-end et f&eacute;ri&eacute;s).</li>
+                    <li><strong>Forfait nuit (21h00 - 07h00) :</strong> +${s.majorNuit} EUR une seule fois si la nuit chevauche un samedi, dimanche ou jour f&eacute;ri&eacute; ; aucune prime pour une nuit de semaine non f&eacute;ri&eacute;e.</li>
                     <li><strong>R&egrave;gle de paie :</strong> bascule au mois suivant si la validation manager intervient apr&egrave;s le 10&egrave;me jour ouvr&eacute; du mois (sauf mois r&eacute;el renseign&eacute;).</li>
                 </ul>
             `;
